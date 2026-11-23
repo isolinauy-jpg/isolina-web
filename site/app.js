@@ -10,7 +10,7 @@ const dm = s => { const [y,m,d] = s.split("-").map(Number); return `${d}/${m}`; 
 const fmt = n => "$" + Number(n).toLocaleString("es-UY");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-let P = { dia: 390, cupo: 2800, cupoN: 9, corte: 11, envio: 0 };
+let P = { dia: 390, cupo: 2800, cupoN: 9, corte: 15, envio: 0 };
 let entrega = "retiro", hayEnvios = false;
 const SEMANAS_ADELANTE = 4; // semana actual + 4 hacia adelante; se corre sola cada lunes
 let FRANJAS = ["11:00 a 12:00","12:00 a 13:00","13:00 a 14:00","14:00 a 15:00"];
@@ -28,7 +28,7 @@ async function load() {
   ]);
   if (!cfg.error && cfg.data) {
     const c = cfg.data;
-    P = { dia: +c.precio_vianda || 390, cupo: +c.precio_cuponera || 2800, cupoN: +c.viandas_cuponera || 9, corte: +c.hora_corte || 11, envio: parseInt(String(c.costo_envio||"").replace(/\D/g,""),10) || 0 };
+    P = { dia: +c.precio_vianda || 390, cupo: +c.precio_cuponera || 2800, cupoN: +c.viandas_cuponera || 9, corte: +c.hora_corte || 15, envio: parseInt(String(c.costo_envio||"").replace(/\D/g,""),10) || 0 };
     if (c.franjas) FRANJAS = c.franjas.split("|");
     if (c.franjas_envio) { FRANJAS_ENVIO = c.franjas_envio.split("|"); hayEnvios = true; }
   }
@@ -97,7 +97,19 @@ function renderSummary() {
   document.getElementById("mTotal").textContent = fmt(c.total);
   document.getElementById("mbar").hidden = !(c.count > 0 || plan === "cuponera");
 }
-function renderAll() { renderTabs(); renderDays(); renderNudge(); renderSummary(); }
+function renderAll() { renderTabs(); renderDays(); renderNudge(); renderSummary(); refreshHora(); }
+// Si el pedido incluye hoy, solo se ofrecen las franjas que todavía no terminaron.
+function refreshHora() {
+  const sel = document.getElementById("hora"); if (!sel) return;
+  const prev = sel.value, base = entrega === "envio" ? FRANJAS_ENVIO : FRANJAS;
+  const hoy = iso(new Date()), now = new Date(), mins = now.getHours()*60 + now.getMinutes();
+  const pideHoy = WEEKS.some(w => w.dates.some((f, i) => f === hoy && qty[w.id] && qty[w.id][i] > 0));
+  const fin = h => { const m = String(h).match(/(\d{1,2}):(\d{2})\s*$/); return m ? +m[1]*60 + +m[2] : 24*60; };
+  let list = pideHoy ? base.filter(h => fin(h) > mins + 10) : base;
+  if (!list.length) list = base;
+  const sig = list.join("|"); if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig; sel.innerHTML = list.map(h => `<option>${esc(h)}</option>`).join(""); if (list.includes(prev)) sel.value = prev;
+}
 
 document.getElementById("plan").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; plan = b.dataset.v;
   document.querySelectorAll("#plan button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === plan));
@@ -111,11 +123,10 @@ function setEntrega(v) {
   entrega = v;
   document.querySelectorAll("#modo button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v));
   document.getElementById("fDir").hidden = v !== "envio";
-  const sel = document.getElementById("hora"), prev = sel.value, list = v === "envio" ? FRANJAS_ENVIO : FRANJAS;
-  sel.innerHTML = list.map(h => `<option>${esc(h)}</option>`).join(""); if (list.includes(prev)) sel.value = prev;
   document.getElementById("horaLbl").textContent = v === "envio" ? "¿En qué horario te lo llevamos?" : "¿A qué hora pasás?";
   document.getElementById("modoHint").textContent = v === "envio" ? (P.envio ? `Solo dentro de Pocitos, de 11:00 a 14:00. Si pedís una vianda, el envío cuesta ${fmt(P.envio)}. De 2 en adelante, es gratis.` : "Solo dentro de Pocitos, de 11:00 a 14:00. Envío sin costo.") : "Plácido Ellauri 3369, Pocitos.";
-  renderSummary();
+  renderSummary(); refreshHora();
+  document.querySelectorAll("[data-corte]").forEach(el => el.textContent = `${P.corte}:00`);
 }
 document.getElementById("modo").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { setEntrega(b.dataset.v); guardarDatos(); } });
 document.getElementById("pagoHint").textContent = "Te pasamos los datos de la cuenta y nos mandás el comprobante. Sin recargo.";
