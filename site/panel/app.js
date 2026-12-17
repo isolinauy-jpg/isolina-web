@@ -283,7 +283,7 @@ function vMenu() {
      <input id="de-${f}" placeholder="Descripción (opcional)" value="${esc(m.descripcion||"")}">
      <label class="check"><input type="checkbox" id="ac-${f}" ${m.plato && m.activo===false?"":"checked"}> Se vende</label></div>`; }).join("");
   return `<div class="sec-h"><div><h2>Menú · semana del ${dm(state.week)}</h2><p>Lo que cargues acá aparece en la web al guardar. Si un día no tiene plato, la web lo muestra como "a confirmar" y no se puede pedir.</p></div>${weekSel()}</div>
-   <div class="card mcard">${rows}<div class="acts"><button class="btn btn-blue" id="saveMenu">Guardar menú</button></div></div>`;
+   <div class="card mcard">${rows}<div class="acts"><button class="btn btn-blue" id="saveMenu">Guardar menú</button><button class="btn btn-line" id="printMenu">Imprimir menú para los pedidos</button></div></div>`;
 }
 function vAjustes() {
   const a = state.ajustes;
@@ -365,6 +365,7 @@ document.addEventListener("click", async e => {
   if (t.closest("#cocina")) return copy(cocinaTxt(), "Lista para cocina copiada");
   if (t.closest("#ruta")) return copy(rutaTxt(), "Lista del día copiada");
   if (t.closest("#saveMenu")) return saveMenu();
+  if (t.closest("#printMenu")) return printMenu();
   if (t.closest("#saveAj")) return saveAjustes();
   if (t.closest("#snd")) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); sndOn = !sndOn; const b = $("#snd"); b.setAttribute("aria-pressed", sndOn); b.textContent = sndOn ? "Sonido activado" : "Activar sonido"; if (sndOn) chime(); } catch (_) { toast("Este navegador no permite sonido"); } return; }
   if (t.closest("#logout")) { await sb.auth.signOut(); location.reload(); }
@@ -379,6 +380,43 @@ document.addEventListener("change", async e => {
 document.addEventListener("input", e => { if (e.target.id !== "cliQ") return; cli.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#cliQ"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#layer").innerHTML = ""; });
 
+function printMenu() {
+  const dates = weekDates(parseD(state.week)), a = state.ajustes;
+  const precio = a.precio_vianda ? fmt(a.precio_vianda) : "$390", corte = a.hora_corte || 15;
+  const li = dates.map(f => { const m = state.menu[f]; const p = m?.plato && m.activo !== false ? m.plato : (m?.plato ? "Cerrado" : "A confirmar");
+    return `<li><b>${dayName(f)} <span>${dm(f)}</span></b><em>${esc(p)}</em></li>`; }).join("");
+  const front = `<div class="card f"><header><img src="/panel/abuela.png" alt=""><p>COMO<br><b>EN CASA.</b></p></header>
+    <h1>Menú de la semana</h1><p class="wk">Semana del ${dm(dates[0])} al ${dm(dates[4])}</p><ul>${li}</ul>
+    <div class="band"><span>Vianda ${precio}</span><span>Pedí hasta las ${corte} h</span></div>
+    <footer>isolina.uy · WhatsApp 098 101 066</footer></div>`;
+  const back = `<div class="card b"><div class="chk"></div><h1>¿Te gustó?</h1>
+    <p class="lead">Calificanos en Google.<br><b>A un negocio de barrio lo ayuda muchísimo.</b></p>
+    <img class="qr" src="/panel/qr-resenas.svg" alt="QR reseñas"><p class="scan">Escaneá el código con la cámara del celular</p>
+    <footer>Gracias por elegirnos · Isolina<br>Plácido Ellauri 3369</footer></div>`;
+  const css = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Poppins,sans-serif;color:#0C3A7A;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet{width:210mm;height:297mm;display:grid;grid-template:repeat(2,148.5mm)/repeat(2,105mm);page-break-after:always}
+  .card{position:relative;padding:8mm;background:#fff;outline:.2mm dashed #c9c0ab;outline-offset:-.1mm;display:flex;flex-direction:column;overflow:hidden}
+  h1{font-family:Chicle,sans-serif;font-weight:400;margin:0;line-height:.95;color:#0C52AF}
+  header{display:flex;align-items:center;gap:2.5mm;font-size:7.5pt;line-height:1.05;letter-spacing:.04em}header img{width:10mm;height:10mm}header p{margin:0}
+  .f h1{font-size:30pt;margin-top:5mm}.wk{margin:1.5mm 0 4mm;font-size:8pt;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+  ul{list-style:none;margin:0;padding:0;flex:1}li{padding:2.2mm 0;border-top:.25mm solid #d9cfb8;display:flex;flex-direction:column}
+  li b{font-size:9pt}li b span{font-weight:400;opacity:.6}li em{font-style:normal;font-size:10pt;line-height:1.25}
+  .band{display:flex;background:#FF5E3A;color:#fff;border-radius:2.5mm;font-weight:600;font-size:9pt;margin-top:3mm}
+  .band span{flex:1;text-align:center;padding:2.5mm 1mm}.band span+span{border-left:.5mm solid rgba(255,255,255,.45)}
+  footer{font-size:7.5pt;text-align:center;margin-top:2.5mm;opacity:.8}
+  .b{align-items:center;text-align:center;justify-content:center}.chk{position:absolute;left:0;right:0;top:0;height:12mm;background:conic-gradient(#fff 25%,#3399FF 0 50%,#fff 0 75%,#3399FF 0) 0 0/8mm 8mm}
+  .b h1{font-size:40pt;margin-top:6mm}.lead{font-size:10.5pt;line-height:1.35;margin:3mm 0 5mm}.qr{width:42mm;height:42mm;background:#fff;padding:3mm;border-radius:3mm}
+  .scan{font-size:7.5pt;opacity:.7;margin:2.5mm 0 0}.b footer{position:absolute;bottom:8mm;left:0;right:0}
+  .tip{font:14px Poppins,sans-serif;padding:14px 18px;background:#0C52AF;color:#F4EFE3}@media print{.tip{display:none}}`;
+  const w = window.open("", "_blank");
+  if (!w) return toast("El navegador bloqueó la ventana. Permití ventanas emergentes para isolina.uy.");
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Menú semana del ${dm(dates[0])}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chicle&family=Poppins:wght@400;600;700&display=swap"><style>${css}</style></head><body>
+  <div class="tip">Imprimí en A4 <b>doble faz</b>, a escala 100% / tamaño real. Salen 4 menús por hoja: cortá por las líneas punteadas.</div>
+  <div class="sheet">${front.repeat(4)}</div><div class="sheet">${back.repeat(4)}</div>
+  <script>document.fonts.ready.then(()=>setTimeout(()=>print(),400))<\/script></body></html>`);
+  w.document.close();
+}
 async function saveMenu() {
   const dates = weekDates(parseD(state.week));
   const up = [], del = [];
