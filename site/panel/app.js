@@ -383,37 +383,33 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $("#layer").
 function printMenu() {
   const dates = weekDates(parseD(state.week)), a = state.ajustes;
   const precio = a.precio_vianda ? fmt(a.precio_vianda) : "$390", corte = a.hora_corte || 15;
-  const li = dates.map(f => { const m = state.menu[f]; const p = m?.plato && m.activo !== false ? m.plato : (m?.plato ? "Cerrado" : "A confirmar");
-    return `<li><b>${dayName(f)} <span>${dm(f)}</span></b><em>${esc(p)}</em></li>`; }).join("");
-  const front = `<div class="card f"><header><img src="/panel/abuela.png" alt=""><p>COMO<br><b>EN CASA.</b></p></header>
-    <h1>Menú de la semana</h1><p class="wk">Semana del ${dm(dates[0])} al ${dm(dates[4])}</p><ul>${li}</ul>
-    <div class="band"><span>Vianda ${precio}</span><span>Pedí hasta las ${corte} h</span></div>
-    <footer>isolina.uy · WhatsApp 098 101 066</footer></div>`;
-  const back = `<div class="card b"><div class="chk"></div><h1>¿Te gustó?</h1>
-    <p class="lead">Calificanos en Google.<br><b>A un negocio de barrio lo ayuda muchísimo.</b></p>
-    <img class="qr" src="/panel/qr-resenas.svg" alt="QR reseñas"><p class="scan">Escaneá el código con la cámara del celular</p>
-    <footer>Gracias por elegirnos · Isolina<br>Plácido Ellauri 3369</footer></div>`;
+  const li = dates.map(f => { const m = state.menu[f]; const off = m?.plato && m.activo === false; const p = off ? "Cerrado" : (m?.plato || "A confirmar");
+    return `<li${off?' class="off"':""}><b>${DS[parseD(f).getDay()]} <span>${dm(f)}</span></b><em>${esc(p)}</em></li>`; }).join("");
+  const front = `<div class="card f"><header><div><h1>Menú de la semana</h1><p class="wk">Del ${dm(dates[0])} al ${dm(dates[4])}</p></div><img src="/panel/abuela.png" alt=""></header>
+    <ul>${li}</ul><div class="band"><span>Vianda ${precio}</span><span>Pedí hasta las ${corte} h</span><span>isolina.uy · 098 101 066</span></div></div>`;
+  const back = `<div class="card b"><div class="chk"></div><div class="txt"><h1>¿Te gustó?</h1>
+    <p class="lead">Calificanos en Google.<br><b>A un negocio de barrio lo ayuda muchísimo.</b></p><p class="scan">Escaneá el código con la cámara del celular</p>
+    <p class="gr">Gracias por elegirnos · Isolina</p></div><img class="qr" src="/panel/qr-resenas.svg" alt="QR reseñas"></div>`;
   const css = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Poppins,sans-serif;color:#0C3A7A;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sheet{width:210mm;height:297mm;display:grid;grid-template:repeat(2,148.5mm)/repeat(2,105mm);page-break-after:always}
-  .card{position:relative;padding:8mm;background:#fff;outline:.2mm dashed #c9c0ab;outline-offset:-.1mm;display:flex;flex-direction:column;overflow:hidden}
+  .sheet{width:210mm;height:297mm;display:grid;grid-template:repeat(4,74.25mm)/repeat(2,105mm);page-break-after:always}
+  .card{position:relative;padding:6mm 7mm;background:#fff;outline:.2mm dashed #c9c0ab;outline-offset:-.1mm;display:flex;flex-direction:column;overflow:hidden}
   h1{font-family:Chicle,sans-serif;font-weight:400;margin:0;line-height:.95;color:#0C52AF}
-  header{display:flex;align-items:center;gap:2.5mm;font-size:7.5pt;line-height:1.05;letter-spacing:.04em}header img{width:10mm;height:10mm}header p{margin:0}
-  .f h1{font-size:30pt;margin-top:5mm}.wk{margin:1.5mm 0 4mm;font-size:8pt;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
-  ul{list-style:none;margin:0;padding:0;flex:1}li{padding:2.2mm 0;border-top:.25mm solid #d9cfb8;display:flex;flex-direction:column}
-  li b{font-size:9pt}li b span{font-weight:400;opacity:.6}li em{font-style:normal;font-size:10pt;line-height:1.25}
-  .band{display:flex;background:#FF5E3A;color:#fff;border-radius:2.5mm;font-weight:600;font-size:9pt;margin-top:3mm}
-  .band span{flex:1;text-align:center;padding:2.5mm 1mm}.band span+span{border-left:.5mm solid rgba(255,255,255,.45)}
-  footer{font-size:7.5pt;text-align:center;margin-top:2.5mm;opacity:.8}
-  .b{align-items:center;text-align:center;justify-content:center}.chk{position:absolute;left:0;right:0;top:0;height:12mm;background:conic-gradient(#fff 25%,#3399FF 0 50%,#fff 0 75%,#3399FF 0) 0 0/8mm 8mm}
-  .b h1{font-size:40pt;margin-top:6mm}.lead{font-size:10.5pt;line-height:1.35;margin:3mm 0 5mm}.qr{width:42mm;height:42mm;background:#fff;padding:3mm;border-radius:3mm}
-  .scan{font-size:7.5pt;opacity:.7;margin:2.5mm 0 0}.b footer{position:absolute;bottom:8mm;left:0;right:0}
+  header{display:flex;justify-content:space-between;align-items:flex-start}header img{width:11mm;height:11mm}
+  .f h1{font-size:19pt}.wk{margin:1mm 0 0;font-size:6.5pt;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+  ul{list-style:none;margin:2.5mm 0 0;padding:0;flex:1}li{display:flex;gap:3mm;align-items:baseline;padding:1.05mm 0;border-top:.25mm solid #e2d9c4;font-size:8.5pt;line-height:1.2}
+  li b{flex:0 0 14mm;font-size:8pt}li b span{font-weight:400;opacity:.55}li em{font-style:normal}li.off em{opacity:.5;font-style:italic}
+  .band{display:flex;background:#FF5E3A;color:#fff;border-radius:2mm;font-weight:600;font-size:6.8pt;margin-top:2mm}
+  .band span{flex:1 1 auto;text-align:center;padding:1.8mm 1mm;white-space:nowrap}.band span+span{border-left:.4mm solid rgba(255,255,255,.45)}
+  .b{flex-direction:row;align-items:center;gap:5mm;padding-top:10mm}.chk{position:absolute;left:0;right:0;top:0;height:5mm;background:conic-gradient(#fff 25%,#3399FF 0 50%,#fff 0 75%,#3399FF 0) 0 0/5mm 5mm}
+  .txt{flex:1}.b h1{font-size:28pt}.lead{font-size:8.5pt;line-height:1.35;margin:2mm 0 2.5mm}.scan{font-size:6.5pt;opacity:.7;margin:0}.gr{font-size:6.5pt;margin:3mm 0 0;opacity:.8}
+  .qr{width:36mm;height:36mm;flex:none}
   .tip{font:14px Poppins,sans-serif;padding:14px 18px;background:#0C52AF;color:#F4EFE3}@media print{.tip{display:none}}`;
   const w = window.open("", "_blank");
   if (!w) return toast("El navegador bloqueó la ventana. Permití ventanas emergentes para isolina.uy.");
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Menú semana del ${dm(dates[0])}</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chicle&family=Poppins:wght@400;600;700&display=swap"><style>${css}</style></head><body>
-  <div class="tip">Imprimí en A4 <b>doble faz</b>, a escala 100% / tamaño real. Salen 4 menús por hoja: cortá por las líneas punteadas.</div>
-  <div class="sheet">${front.repeat(4)}</div><div class="sheet">${back.repeat(4)}</div>
+  <div class="tip">Imprimí en A4 <b>doble faz</b>, a escala 100% / tamaño real. Salen 8 menús por hoja: cortá por las líneas punteadas.</div>
+  <div class="sheet">${front.repeat(8)}</div><div class="sheet">${back.repeat(8)}</div>
   <script>document.fonts.ready.then(()=>setTimeout(()=>print(),400))<\/script></body></html>`);
   w.document.close();
 }
